@@ -1,0 +1,150 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check file structure
+        run: |
+          echo "Checking required directories..."
+          for dir in \
+            "01-数据可视化-data-visualization" \
+            "02-统计图表-statistical-charts" \
+            "03-示意图-schematic-diagrams" \
+            "04-期刊格式化-journal-formatting" \
+            "05-工具对比-tool-comparison"; do
+            if [ ! -d "$dir" ]; then
+              echo "ERROR: Missing directory: $dir"
+              exit 1
+            fi
+            echo "✓ $dir"
+          done
+
+      - name: Check skill files exist
+        run: |
+          echo "Checking all 13 skill files..."
+          files=(
+            "01-数据可视化-data-visualization/01-折线图-line-charts.md"
+            "01-数据可视化-data-visualization/02-柱状图-bar-charts.md"
+            "01-数据可视化-data-visualization/03-散点图-scatter-plots.md"
+            "02-统计图表-statistical-charts/01-箱线图-box-plots.md"
+            "02-统计图表-statistical-charts/02-热力图-heatmaps.md"
+            "02-统计图表-statistical-charts/03-小提琴图-violin-plots.md"
+            "03-示意图-schematic-diagrams/01-流程图-flowcharts.md"
+            "03-示意图-schematic-diagrams/02-架构图-architecture-diagrams.md"
+            "03-示意图-schematic-diagrams/03-神经网络图-neural-network-diagrams.md"
+            "04-期刊格式化-journal-formatting/01-期刊规范-journal-specs.md"
+            "04-期刊格式化-journal-formatting/02-多图排版-multi-panel-layouts.md"
+            "05-工具对比-tool-comparison/01-Python绑图-python-plotting.md"
+            "05-工具对比-tool-comparison/02-R绑图-r-plotting.md"
+          )
+          for f in "${files[@]}"; do
+            if [ ! -f "$f" ]; then
+              echo "ERROR: Missing file: $f"
+              exit 1
+            fi
+            echo "✓ $f"
+          done
+
+      - name: Check minimum line count (150 lines)
+        run: |
+          echo "Checking minimum line count for skill files..."
+          min_lines=150
+          failed=0
+          for f in \
+            "01-数据可视化-data-visualization/01-折线图-line-charts.md" \
+            "01-数据可视化-data-visualization/02-柱状图-bar-charts.md" \
+            "01-数据可视化-data-visualization/03-散点图-scatter-plots.md" \
+            "02-统计图表-statistical-charts/01-箱线图-box-plots.md" \
+            "02-统计图表-statistical-charts/02-热力图-heatmaps.md" \
+            "02-统计图表-statistical-charts/03-小提琴图-violin-plots.md" \
+            "03-示意图-schematic-diagrams/01-流程图-flowcharts.md" \
+            "03-示意图-schematic-diagrams/02-架构图-architecture-diagrams.md" \
+            "03-示意图-schematic-diagrams/03-神经网络图-neural-network-diagrams.md" \
+            "04-期刊格式化-journal-formatting/01-期刊规范-journal-specs.md" \
+            "04-期刊格式化-journal-formatting/02-多图排版-multi-panel-layouts.md" \
+            "05-工具对比-tool-comparison/01-Python绑图-python-plotting.md" \
+            "05-工具对比-tool-comparison/02-R绑图-r-plotting.md"; do
+            lines=$(wc -l < "$f")
+            if [ "$lines" -lt "$min_lines" ]; then
+              echo "✗ $f: $lines lines (minimum: $min_lines)"
+              failed=1
+            else
+              echo "✓ $f: $lines lines"
+            fi
+          done
+          if [ "$failed" -eq 1 ]; then
+            echo "ERROR: Some files are below the minimum line count."
+            exit 1
+          fi
+
+      - name: Check bilingual content
+        run: |
+          echo "Checking for Chinese content in skill files..."
+          for f in \
+            "01-数据可视化-data-visualization/01-折线图-line-charts.md" \
+            "01-数据可视化-data-visualization/02-柱状图-bar-charts.md" \
+            "01-数据可视化-data-visualization/03-散点图-scatter-plots.md" \
+            "02-统计图表-statistical-charts/01-箱线图-box-plots.md" \
+            "02-统计图表-statistical-charts/02-热力图-heatmaps.md" \
+            "02-统计图表-statistical-charts/03-小提琴图-violin-plots.md" \
+            "03-示意图-schematic-diagrams/01-流程图-flowcharts.md" \
+            "03-示意图-schematic-diagrams/02-架构图-architecture-diagrams.md" \
+            "03-示意图-schematic-diagrams/03-神经网络图-neural-network-diagrams.md" \
+            "04-期刊格式化-journal-formatting/01-期刊规范-journal-specs.md" \
+            "04-期刊格式化-journal-formatting/02-多图排版-multi-panel-layouts.md" \
+            "05-工具对比-tool-comparison/01-Python绑图-python-plotting.md" \
+            "05-工具对比-tool-comparison/02-R绑图-r-plotting.md"; do
+            if grep -q "中文" "$f" || grep -q "适用场景" "$f" || grep -q "注意事项" "$f"; then
+              echo "✓ $f: Contains Chinese content"
+            else
+              echo "✗ $f: Missing Chinese content"
+              exit 1
+            fi
+          done
+
+      - name: Check code blocks
+        run: |
+          echo "Checking for Python and R code blocks..."
+          for f in \
+            "01-数据可视化-data-visualization/01-折线图-line-charts.md" \
+            "01-数据可视化-data-visualization/02-柱状图-bar-charts.md" \
+            "01-数据可视化-data-visualization/03-散点图-scatter-plots.md" \
+            "02-统计图表-statistical-charts/01-箱线图-box-plots.md" \
+            "02-统计图表-statistical-charts/02-热力图-heatmaps.md" \
+            "02-统计图表-statistical-charts/03-小提琴图-violin-plots.md" \
+            "03-示意图-schematic-diagrams/01-流程图-flowcharts.md" \
+            "03-示意图-schematic-diagrams/02-架构图-architecture-diagrams.md" \
+            "03-示意图-schematic-diagrams/03-神经网络图-neural-network-diagrams.md" \
+            "04-期刊格式化-journal-formatting/01-期刊规范-journal-specs.md" \
+            "04-期刊格式化-journal-formatting/02-多图排版-multi-panel-layouts.md" \
+            "05-工具对比-tool-comparison/01-Python绑图-python-plotting.md" \
+            "05-工具对比-tool-comparison/02-R绑图-r-plotting.md"; do
+            has_python=$(grep -c '```python' "$f" || true)
+            has_r=$(grep -c '```r' "$f" || true)
+            if [ "$has_python" -gt 0 ] || [ "$has_r" -gt 0 ]; then
+              echo "✓ $f: Python=$has_python, R=$has_r"
+            else
+              echo "⚠ $f: No Python or R code blocks found"
+            fi
+          done
+
+      - name: Check required community files
+        run: |
+          echo "Checking community files..."
+          for f in README.md README.zh.md LICENSE CONTRIBUTING.md SECURITY.md CODE_OF_CONDUCT.md CHANGELOG.md .gitignore; do
+            if [ ! -f "$f" ]; then
+              echo "ERROR: Missing file: $f"
+              exit 1
+            fi
+            echo "✓ $f"
+          done
